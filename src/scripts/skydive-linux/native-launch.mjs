@@ -96,9 +96,9 @@ export function launchPlan(runtime,home,nonce,session=process.env,{offline=false
   const app=join(runtime,"ChatGPT");
   const args=offline ? ["--user","--map-current-user","--net","--",app] : [];
   args.push("--condux-skydive-linux","--no-first-run","--user-data-dir="+env.CODEX_ELECTRON_USER_DATA_PATH);
-  if(!offline && !preview && session.XDG_SESSION_TYPE==="wayland" && session.XDG_CURRENT_DESKTOP==="KDE") {
+  if(!offline && !preview && session.XDG_SESSION_TYPE==="wayland" && ["KDE","COSMIC"].includes(session.XDG_CURRENT_DESKTOP)) {
     args.push("--ozone-platform=x11");
-    const scale=xwaylandScale(session);
+    const scale=session.XDG_CURRENT_DESKTOP==="KDE" ? xwaylandScale(session) : undefined;
     if (scale) {
       args.push(`--force-device-scale-factor=${scale}`);
       // GTK 3 only accepts integer window scales. Keep this local to GTK

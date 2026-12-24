@@ -174,3 +174,13 @@ test('KDE Wayland reads the host XWayland scale independently of video size',asy
   defaults(plan({},{offline:true}));
   defaults(plan({},{preview:true}));
 });
+
+test('COSMIC uses XWayland without a KDE scale override',async()=>{
+  const {launchPlan}=await import('../src/scripts/skydive-linux/native-launch.mjs');
+  const plan=launchPlan('/app','/profile','test',{DISPLAY:':1',XDG_RUNTIME_DIR:'/run/example',
+    DBUS_SESSION_BUS_ADDRESS:'test',XDG_SESSION_TYPE:'wayland',XDG_CURRENT_DESKTOP:'COSMIC',
+    WAYLAND_DISPLAY:'wayland-1'});
+  assert.ok(plan.args.includes('--ozone-platform=x11'));
+  assert.equal(plan.env.WAYLAND_DISPLAY,'wayland-1');
+  assert.equal(plan.env.SLOPDIVE_GTK_SCALE,undefined);
+});

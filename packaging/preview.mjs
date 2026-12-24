@@ -84,14 +84,16 @@ async function main() {
   }
   const session=process.env;
   const kde=session.XDG_SESSION_TYPE==='wayland' && session.XDG_CURRENT_DESKTOP==='KDE';
-  assert(session.DISPLAY && (session.XDG_SESSION_TYPE==='x11' || kde),
-    'Use X11 or KDE Wayland with XWayland.');
-  if(kde){
+  const cosmic=session.XDG_SESSION_TYPE==='wayland' && session.XDG_CURRENT_DESKTOP==='COSMIC';
+  assert(session.DISPLAY && (session.XDG_SESSION_TYPE==='x11' || kde || cosmic),
+    'Use X11 or KDE/COSMIC Wayland with XWayland.');
+  if(kde || cosmic){
     assert(session.WAYLAND_DISPLAY && session.XDG_RUNTIME_DIR && session.DBUS_SESSION_BUS_ADDRESS,
       'Missing Wayland session');
     assert(fs.statSync(join(session.XDG_RUNTIME_DIR,'pipewire-0')).isSocket(),'Missing PipeWire');
     run('/usr/bin/xdpyinfo',[]);
-    run('/usr/bin/kscreen-doctor',['-j']);
+    if(cosmic) run('/usr/bin/cosmic-randr',['list','--kdl']);
+    else run('/usr/bin/kscreen-doctor',['-j']);
   }
   await launch(runtime,profile,{id,verifyRestart:()=>verify(candidate,id,{launch:true})});
 }

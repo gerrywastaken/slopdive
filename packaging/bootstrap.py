@@ -146,8 +146,10 @@ def main(command):
             if os.getenv('XDG_SESSION_TYPE') == 'wayland':
                 if os.getenv('XDG_CURRENT_DESKTOP') == 'KDE' and os.getenv('DISPLAY'):
                     print('Experimental KDE Wayland mode requires XWayland and KScreen.')
+                elif os.getenv('XDG_CURRENT_DESKTOP') == 'COSMIC' and os.getenv('DISPLAY'):
+                    print('Experimental COSMIC requires cosmic-randr and one unrotated output at 100% scale.')
                 else:
-                    print('Use X11 or KDE Wayland with XWayland.')
+                    print('Use X11 or KDE/COSMIC Wayland with XWayland.')
             elif not os.getenv('DISPLAY'):
                 print('Use a graphical desktop session.')
             if shutil.disk_usage(ROOT.parent).free < 3 * 1024**3:

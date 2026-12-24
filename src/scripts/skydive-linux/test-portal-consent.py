@@ -16,6 +16,34 @@ selects_monitor = provider["monitor_selected"]
 native = runpy.run_path(str(Path(__file__).with_name("native-portal.py")))
 
 
+class CosmicLayout(unittest.TestCase):
+    output = """output "DP-1" enabled=#true {
+  position 0 0
+  scale 1.00
+  transform "normal"
+  modes {
+    mode 1920 1080 60000 current=#true
+  }
+}"""
+
+    def test_matching_single_output_only(self):
+        monitor = PlasmaLayout.monitor("DP-1", 0, 0)
+        monitor.get_scale_factor = lambda: 1
+        display = SimpleNamespace(get_n_monitors=lambda: 1, get_monitor=lambda i: monitor)
+        resolve = native["cosmic_layout"]
+        stream = dict(size=(1920, 1080))
+        with patch("subprocess.check_output", return_value=self.output) as query:
+            self.assertEqual(resolve(display, stream)[2], [monitor])
+            for invalid in ({}, dict(size=(1280, 720)), dict(stream, position=(100, 0))):
+                with self.assertRaises(native["AmbiguousMonitor"]):
+                    resolve(display, invalid)
+            for data in ("", self.output + "\n" + self.output, self.output.replace("1.00", "1.25"),
+                         self.output.replace("normal", "90"), self.output.replace("1920", "1280")):
+                query.return_value = data
+                with self.assertRaises(native["AmbiguousMonitor"]):
+                    resolve(display, stream)
+
+
 class PlasmaLayout(unittest.TestCase):
     def setUp(self):
         self.outputs = [

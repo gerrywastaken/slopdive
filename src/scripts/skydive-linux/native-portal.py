@@ -115,6 +115,30 @@ def map_outputs(outputs, monitors):
     return mapping
 
 
+def cosmic_layout(display, stream):
+    """Accept only a single unscaled output matching the approved stream."""
+    import re
+    import subprocess
+    data = subprocess.check_output(["/usr/bin/cosmic-randr", "list", "--kdl"],
+                                   timeout=4, text=True)
+    # Recognize a narrow subset of cosmic-randr output. Reject unknown layouts.
+    lines = [line.strip() for line in data.splitlines()]
+    modes = [re.fullmatch(r"mode (\d+) (\d+) \d+ current=#true(?: preferred=#true)?", line)
+             for line in lines if "current=#true" in line]
+    if (display.get_n_monitors() != 1 or sum(line.startswith("output ") for line in lines) != 1
+            or not re.fullmatch(r'output "[^"]+" enabled=#true [{]', lines[0])
+            or not {"position 0 0", "scale 1.00", 'transform "normal"'}.issubset(lines)
+            or len(modes) != 1 or not modes[0]):
+        raise AmbiguousMonitor("COSMIC requires one unrotated output at 100% scale")
+    monitor = display.get_monitor(0)
+    rect = monitor.get_geometry()
+    size = tuple(map(int, modes[0].groups()))
+    if (monitor.get_scale_factor() != 1 or (rect.x, rect.y, rect.width, rect.height) != (0, 0, *size)
+            or tuple(stream.get("size", ())) != size or tuple(stream.get("position", (0, 0))) != (0, 0)):
+        raise AmbiguousMonitor("COSMIC, XWayland and portal geometry must agree")
+    return monitor, rect, [monitor]
+
+
 def kde_layout(display, stream):
     import subprocess
     layout = subprocess.check_output(["/usr/bin/kscreen-doctor", "-j"], timeout=4,
@@ -163,7 +187,7 @@ def confirm_workspace(Gtk, count, wait, cancelled):
 
 
 def approve_layout(display, Gtk, request, wait, withdrawn, current):
-    # Observe changes before asking KScreen. The sole owner of these signal
+    # Observe changes before querying the compositor. The sole owner of these signal
     # handlers is the short-lived portal process for this one call.
     def changed(*_):
         request.session_closed = True
@@ -178,7 +202,8 @@ def approve_layout(display, Gtk, request, wait, withdrawn, current):
     def cancelled():
         return request.session_closed or request.bus.is_closed() or withdrawn()
 
-    layout = kde_layout(display, request.stream[1])
+    resolve = cosmic_layout if os.getenv("XDG_CURRENT_DESKTOP") == "COSMIC" else kde_layout
+    layout = resolve(display, request.stream[1])
     count = len(layout[2])
     if cancelled() or not current():
         return None
@@ -211,7 +236,8 @@ def share(address):
     request.replacement = None
     wait = base["wait_for"]
     withdrawn = base["withdrawn"]
-    plasma = os.getenv("XDG_SESSION_TYPE") == "wayland" and os.getenv("XDG_CURRENT_DESKTOP") == "KDE"
+    check_layout = (os.getenv("XDG_SESSION_TYPE") == "wayland"
+                    and os.getenv("XDG_CURRENT_DESKTOP") in ("KDE", "COSMIC"))
     approved = None
 
     def current():
@@ -226,7 +252,7 @@ def share(address):
             from gi.repository import Gdk, Gtk
             display = Gdk.Display.get_default()
             position = request.stream[1].get("position")
-            if plasma:
+            if check_layout:
                 monitor, self.geometry, self.monitors = approved
             else:
                 monitor = (display.get_monitor_at_point(*position) if position else
@@ -262,7 +288,7 @@ def share(address):
             if not request.restoring:
                 return
             emit("RESTORED")
-        if plasma:
+        if check_layout:
             import gi
             gi.require_version("Gtk", "3.0")
             gi.require_version("Gdk", "3.0")

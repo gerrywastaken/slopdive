@@ -98,6 +98,8 @@ overrides the saved value. Smoke tests keep diagnostics off.
 | Ubuntu 26.04 | KDE Plasma 6.6.7 on Wayland with XWayland | [Thomas reported](https://github.com/gerrywastaken/slopdive/pull/5) a live voice session with three displays, fractional scaling and a rotated monitor on his development build. The merged safeguards still need a live Plasma test. |
 | Debian | GNOME on Wayland with XWayland | Screen sharing and desktop control in the development VM. The standalone preview does not yet support GNOME on Wayland. |
 
+Experimental COSMIC Wayland support requires XWayland, PipeWire and `cosmic-randr list --kdl`. Use one connected, unrotated display at 100% scale and origin (0, 0). The portal must report a size matching both the current mode and XWayland. Other layouts are rejected. Live control on COSMIC remains unverified.
+
 Tried a different setup? [Share your results](https://github.com/gerrywastaken/slopdive/discussions/6) with your distribution, desktop, X11 or Wayland, and what happened when you tried voice, typing and Stop. A failed test is useful too. Leave out private details and raw logs.
 
 From a source checkout, run `python3 -IB scripts/compatibility.py` for a local summary. It does not contact a service or request any desktop or microphone access.

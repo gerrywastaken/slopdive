@@ -1,4 +1,4 @@
-# Slopdive
+# <img src="assets/slopdive.png" alt="" width="64" height="64" align="center"> Slopdive
 
 **An unofficial port of Skydive to Codex for Linux**
 
@@ -53,7 +53,7 @@ To hide Mabel, set `"showMabelButton": false` in the config described below. Exp
 Compare the download's SHA-256 against a value received independently from the maintainer. A checksum distributed with a download detects corruption but cannot authenticate the publisher. Inspect the scripts before running them. Extract the tarball in a new folder and open a terminal there. Run the following individually as your ordinary user. No sudo.
 
 1. `./slopdive check` checks compatibility without installing or signing in.
-2. `./slopdive prepare` downloads and builds the private app. It does not launch it. Keep the extracted kit as your launcher.
+2. `./slopdive prepare` builds the private app and adds **Slopdive** with the orange diving blob to your applications menu. It does not launch the app. Keep the extracted kit in place.
 3. `./slopdive doctor` verifies the app, both archives and native media support.
 4. Optionally use `./slopdive smoke` for an offline startup check. This uses a temporary display and profile, disables networking and closes automatically. Investigate any failure before proceeding.
 5. **`./slopdive run` opens the normal networked app.** Sign in inside its separate, persistent profile. If Skydive is unavailable, click either red Skydive button to see why.
@@ -74,6 +74,8 @@ The voice button or Ctrl+Space starts voice with mic capture. The approved scree
 
 `./slopdive doctor` rechecks the local preview. Report only the failure stage and app version.
 
+Setup creates `slopdive-preview.desktop` under `$XDG_DATA_HOME/applications` (normally `~/.local/share/applications`). It leaves existing shortcuts alone. For a custom launcher, use `assets/slopdive.png` from this kit. Removal only deletes an unchanged shortcut matching this kit.
+
 ## Optional debug logging
 
 Add `"debugLogging": true` to `~/.config/slopdive/config.json` and reopen Slopdive.
@@ -93,7 +95,7 @@ service errors and, with Mabel, reply text. Keep those files private.
 For one launch, `SKYDIVE_PREVIEW_DEBUG=1` or `SKYDIVE_PREVIEW_DEBUG=0`
 overrides the saved value. Smoke tests keep diagnostics off.
 
-After quitting, `./slopdive remove` sends only this preview's application copy to desktop Trash. Its separate profile is retained in `~/.slopdive-preview/profile`. Sign out in the preview first if you do not plan to use it again. To dispose of the remaining preview data, use your file manager to trash that private preview directory after quitting. Do not remove your regular Codex files. System Codex updates do not change the preview. To update Slopdive, remove the old preview with its matching launcher before preparing a new kit.
+After quitting, `./slopdive remove` sends this preview's application copy to desktop Trash and removes its matching menu entry. Its separate profile is retained in `~/.slopdive-preview/profile`. Sign out in the preview first if you do not plan to use it again. To dispose of the remaining preview data, use your file manager to trash that private preview directory after quitting. Do not remove your regular Codex files. System Codex updates do not change the preview. To update Slopdive, remove the old preview with its matching launcher before preparing a new kit.
 
 ## Porting and contributing
 

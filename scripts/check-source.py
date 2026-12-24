@@ -1,6 +1,7 @@
-"""Check project text and the fixed Mabel asset set without printing matched content."""
+"""Check project text and pinned assets without printing matched content."""
 import argparse
 import ast
+import hashlib
 import json
 import re
 import runpy
@@ -12,6 +13,8 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 PACK = runpy.run_path(str(ROOT / 'scripts/mabel-pack.py'))
 MABEL = Path('assets/mabel')
+ICON = Path('assets/slopdive.png')
+ICON_SHA256 = '8109965b2971304443b45a363972074967c64cdd7fa9917283dc59846098aad1'
 FORMATS = {'.py','.js','.mjs','.cjs','.mts','.cc','.rs','.md','.json','.sha256','.sh','.yml','.yaml'}
 SPECIAL = {'.gitignore','LICENSE','dev','run','run-native-abi','run-native-video','open-voice','slopdive','CODEOWNERS'}
 BLOCKED = {'node_modules','.git','.env','.codex','dist','build','target','__pycache__',
@@ -29,6 +32,10 @@ PATTERNS = {
 def issues(path, data):
     if set(path.parts) & BLOCKED or path.name.startswith('.env'):
         yield 'local state or build output'
+    if path == ICON:
+        if hashlib.sha256(data).hexdigest() != ICON_SHA256:
+            yield 'unexpected Slopdive icon'
+        return
     if path.is_relative_to(MABEL):
         try:
             PACK['verify_member'](path.relative_to(MABEL).as_posix(), data)
@@ -77,6 +84,9 @@ def main():
         raw=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT)
         paths=[Path(p.decode()) for p in raw.split(b'\0') if p]
     failed=False
+    if ICON not in paths:
+        print('Missing tracked Slopdive icon',file=sys.stderr)
+        failed=True
     if not {MABEL/name for name in PACK['FILES']}.issubset(paths):
         print('Missing tracked Mabel assets',file=sys.stderr)
         failed=True

@@ -8,12 +8,12 @@ case "${1:-help}" in
    printf '%s\n' 'Slopdive · An unofficial port of Skydive to Codex for Linux' \
      '  ./slopdive compat     Show the local Linux environment without signing in' \
      '  ./slopdive check      Inspect compatibility only' \
-     '  ./slopdive prepare    Download the pinned Codex and prepare your private app' \
+     '  ./slopdive prepare    Prepare the private app and add a Slopdive menu shortcut' \
      '  ./slopdive setup-voice Install Phonon locally and enable Mabel (optional, ~74 MB)' \
      '  ./slopdive smoke      Test startup offline on a disposable display' \
      '  ./slopdive run        Open the separate app and sign in normally' \
      '  ./slopdive doctor     Verify your private build' \
-     '  ./slopdive remove     Move only this preview app to Trash, retaining its separate profile' \
+     '  ./slopdive remove     Trash the preview app and remove its shortcut, keeping the profile' \
      'Read README.md before use. Do not use sudo.'
    exit 0;;
 esac

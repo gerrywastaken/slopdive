@@ -54,6 +54,11 @@ for name,body in [('demo.md',sample.encode()),('demo.md',b'sk-'+b'x'*52),('file.
  errors=list(scan(Path(name),body))
  assert errors and sample not in str(errors)
 assert not list(scan(Path('demo.md'),b'Only a fixture'))
+icon=Path('assets/slopdive.png')
+png=(Path('..')/icon).read_bytes()
+assert not list(scan(icon,png))
+assert list(scan(icon,png+b'changed'))
+assert list(scan(Path('assets/other.png'),png))
 `);
 });
 

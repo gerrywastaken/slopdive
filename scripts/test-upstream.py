@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import time
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -93,6 +94,40 @@ class PinnedDesktop(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'already installed'):
                 boot['prepare']({'extract': fail}, False)
             self.assertEqual((apps / 'keep').read_bytes(), b'untouched')
+
+    def test_menu_launch_and_removal(self):
+        from gi.repository import Gio
+        kit = self.stage / 'Slopdive %f "preview" $test'
+        kit.mkdir()
+        launcher = kit / 'slopdive'
+        launcher.write_text('#!/bin/sh\nprintf "%s" "$1" > "$0.args"\n')
+        launcher.chmod(0o755)
+        shortcut = boot['shortcut']
+        menu = self.stage / 'apps/applications/slopdive-preview.desktop'
+        with patch.dict(shortcut.__globals__, BUNDLE=kit), \
+                patch.dict(os.environ, XDG_DATA_HOME=str(self.stage / 'apps')):
+            shortcut()
+            entry = Gio.DesktopAppInfo.new_from_filename(str(menu))
+            self.assertEqual(entry.get_icon().get_file().get_path(), str(kit / 'assets/slopdive.png'))
+            self.assertEqual(entry.get_startup_wm_class(), 'slopdive-preview')
+            entry.launch([], None)
+            result = kit / 'slopdive.args'
+            for _ in range(100):
+                if result.exists() and result.read_text() == 'run':
+                    break
+                time.sleep(.01)
+            self.assertEqual(result.read_text(), 'run')
+            shortcut(remove=True)
+            self.assertFalse(menu.exists())
+            menu.write_text('custom launcher')
+            shortcut()
+            shortcut(remove=True)
+            self.assertEqual(menu.read_text(), 'custom launcher')
+            menu.unlink()
+            menu.symlink_to(launcher)
+            shortcut()
+            shortcut(remove=True)
+            self.assertTrue(menu.is_symlink())
 
     def test_ubuntu_fallback_is_scoped(self):
         for distro, version, supported in [('ubuntu', '24.04', True), ('ubuntu', '22.04', False),

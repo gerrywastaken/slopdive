@@ -35,6 +35,7 @@ __pycache__/
 *.mp4
 *.mkv
 *.png
+!/assets/slopdive.png
 *.jpg
 *.webp
 *.pem

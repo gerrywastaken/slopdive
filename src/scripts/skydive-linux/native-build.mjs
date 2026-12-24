@@ -18,6 +18,7 @@ const src = fileURLToPath(new URL("./",import.meta.url));
 export const repo = fileURLToPath(new URL("../../../",import.meta.url));
 const digest = data => createHash("sha256").update(data).digest("hex");
 const pinFile=join(repo,"scripts/upstream.json");
+const iconFile=join(repo,"assets/slopdive.png");
 const fetcher=join(repo,"scripts/upstream.py");
 function download(action,stage) {
   execFileSync("/usr/bin/python3",["-IB",fetcher,action,stage],{stdio:"inherit"});
@@ -71,6 +72,7 @@ export async function stageNative(target,plugin) {
 
 export async function shellKey() {
   const hash=createHash("sha256").update(await readFile(pinFile));
+  hash.update(await readFile(iconFile));
   for(const part of ["../asar-patch.mjs","host-patch.mjs","renderer-patch.mjs","browser-microphone.cjs","launcher-ui.mjs",
     "worker-paths.cjs","skydive-entry.cjs"])hash.update(await readFile(join(src,part)));
   return hash.digest("hex");
@@ -79,7 +81,7 @@ export async function shellKey() {
 export async function build(root,stage,previous) {
   const sourceCommit=git("rev-parse","HEAD");
   assert.equal(git("rev-parse","main"),sourceCommit,"Build from integrated main");
-  const paths = ["src/scripts/skydive-linux","src/scripts/asar-patch.mjs","scripts/upstream.json","scripts/upstream.py",
+  const paths = ["assets/slopdive.png","src/scripts/skydive-linux","src/scripts/asar-patch.mjs","scripts/upstream.json","scripts/upstream.py",
     "src/scripts/condex-upgrade.mjs","src/scripts/prepare-canary.mjs","src/scripts/runtime-operation-lock.mjs"];
   assert.equal(git("status","--porcelain","--",...paths),"","Commit canary source before preparation");
   const {package:identity,sha256:packageSHA256}=JSON.parse(await readFile(pinFile,"utf8"));
@@ -101,6 +103,7 @@ export async function build(root,stage,previous) {
     if (room.bavail*room.bsize < 3*1024**3) throw Error("Choose a SKYDIVE_DEV_ROOT with at least 3 GiB free");
     download("desktop",stage);
     original=await treeHash(runtime);
+    await copyFile(iconFile,join(resources,"icon-chatgpt.png"));
     await copyFile(join(src,"skydive-entry.cjs"),join(resources,"skydive-entry.cjs"));
     const host=await patchStagedHost(join(resources,"app.asar"),{preflight:true,launcher:true,desktop:true});
     const view=await patchPreflightRenderer(join(resources,"webview.asar"),true,true);

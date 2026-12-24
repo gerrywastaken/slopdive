@@ -147,6 +147,7 @@ async function launchOnce(runtime,profile,{offline=false,preview=false,id=basena
   const supervised=!check && typeof verifyRestart==="function";
   if (supervised) env.CONDUX_SKYDIVE_RESTART="1";
   env.CONDUX_SKYDIVE_CHANNEL=check?"check":basename(profile)==="canary-profile"?"canary":basename(profile)==="stable-profile"?"stable":"preview";
+  if(env.CONDUX_SKYDIVE_CHANNEL==="preview")args.push("--class=slopdive-preview");
   const log=env.CONDUX_SKYDIVE_DEBUG==="1" ? diagnosticLog(profile,id,nonce.slice(0,8)) : null;
   // A single preview kit serves both layouts. The ordinary path never
   // needs the optional worker, synthesizers or private artwork.

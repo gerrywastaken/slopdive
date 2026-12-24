@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a deterministic installer from checked source and pinned Mabel assets."""
+"""Create a deterministic installer from checked source and pinned assets."""
 import argparse
 import gzip
 import hashlib
@@ -52,6 +52,7 @@ def package(output):
         subprocess.run(['node',src/'packaging/assemble.mjs',kit,revision],cwd=src,check=True)
         pack=runpy.run_path(str(src/'scripts/mabel-pack.py'))
         pack['stage_pack'](src/'assets/mabel',kit/'assets/mabel')
+        shutil.copyfile(src/'assets/slopdive.png',kit/'assets/slopdive.png')
         paths=sorted(kit.rglob('*'))
         rows=[]
         for f in paths:
@@ -59,6 +60,10 @@ def package(output):
             if f.is_dir():
                 continue
             rel=f.relative_to(kit).as_posix()
+            if rel=='assets/slopdive.png':
+                check(sha(f)==sha(src/rel),'Unexpected Slopdive icon')
+                rows.append(f'{sha(f)}  {rel}\n')
+                continue
             if rel.startswith('assets/mabel/'):
                 pack['verify_member'](rel.removeprefix('assets/mabel/'),f.read_bytes())
                 rows.append(f'{sha(f)}  {rel}\n')

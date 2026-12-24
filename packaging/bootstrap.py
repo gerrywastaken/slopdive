@@ -75,6 +75,43 @@ def media(upstream):
         return needs_ice
 
 
+def desktop_entry(bundle):
+    # Exec has a second layer of quoting after desktop string escapes.
+    # Pass the script as one argument to sh. GIO checks the executable
+    # before expanding %% in paths. Never interpolate into a shell command.
+    directory = str(bundle)
+    require(not re.search(r'[\x00-\x1f]', directory), 'Unsupported launcher path')
+    launcher = re.sub(r'(["$`\\])', r'\\\1', directory + '/slopdive')
+    launcher = launcher.replace('\\', '\\\\').replace('%', '%%')
+    icon = directory.replace('\\', '\\\\') + '/assets/slopdive.png'
+    return (f'[Desktop Entry]\nType=Application\nName=Slopdive\n'
+            f'Exec=/bin/sh "{launcher}" run\nIcon={icon}\nStartupWMClass=slopdive-preview\n'
+            'Terminal=false\nCategories=Development;\n').encode()
+
+
+def shortcut(*, remove=False):
+    data = Path(os.environ.get('XDG_DATA_HOME', ''))
+    if not data.is_absolute():
+        data = Path.home() / '.local/share'
+    path = data / 'applications/slopdive-preview.desktop'
+    try:
+        content = desktop_entry(BUNDLE)
+        if remove:
+            # Preserve other installs, hand-edited shortcuts and symlinks.
+            if not path.is_symlink() and path.is_file() and path.read_bytes() == content:
+                path.unlink()
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as out:
+            out.write(content)
+        print('Added Slopdive to the applications menu.')
+    except FileExistsError:
+        print('Kept the existing Slopdive shortcut.')
+    except (OSError, RuntimeError) as exc:
+        # A menu integration failure must not invalidate a verified install.
+        print('Could not update the Slopdive shortcut:', exc, file=sys.stderr)
+
+
 def prepare(upstream, needs_ice):
     require(not os.path.lexists(APPS), 'Preview already installed. Use doctor, run or remove.')
     require(shutil.disk_usage(ROOT).free >= 3 * 1024**3, 'Allow 3 GiB free for preparation.')
@@ -90,6 +127,7 @@ def prepare(upstream, needs_ice):
         subprocess.run([runtime / 'resources/node', TOOLS / 'preview.mjs', 'prepare', stage], check=True)
         require(not os.path.lexists(APPS), 'Preview location changed during preparation')
         (stage / 'verified').rename(APPS)
+    shortcut()
     print('Ready. Use ./slopdive run for a normal online launch.')
 
 
@@ -138,6 +176,9 @@ def main(command):
         private(entries[0])
         node = entries[0] / 'runtime/resources/node'
         upstream['verify_file'](node, upstream['PIN']['files']['resources/node'])
+        if command == 'remove':
+            subprocess.run([node, TOOLS / 'preview.mjs', command], check=True)
+            return shortcut(remove=True)
         # Preserve the operation lock for the lifetime of the launched app.
         os.set_inheritable(lock, True)
         os.execv(node, [str(node), str(TOOLS / 'preview.mjs'), command])

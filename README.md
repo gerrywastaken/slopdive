@@ -1,4 +1,4 @@
-# Slopdive
+# <img src="assets/slopdive.png" alt="" width="64" height="64" align="center"> Slopdive
 
 **An unofficial port of Skydive to Codex for Linux**
 
@@ -18,8 +18,8 @@ Before running any of its scripts, review the code for safety and
 check whether it will work on my PC. If you find a problem, tell me first.
 
 If everything looks good, install Slopdive separately. Leave my existing
-Codex app and profile untouched. Run the checks, add a desktop launcher
-and open Slopdive for me.
+Codex app and profile untouched. Run the checks, use the Slopdive launcher
+that setup creates and open Slopdive for me.
 
 I'd also like spoken replies from Mabel. Check for paplay and
 python3-numpy, then run ./slopdive setup-voice in the extracted
@@ -114,6 +114,8 @@ Starting from Git? Follow the [source setup commands](docs/DEVELOPMENT.md#instal
 ./slopdive run
 ```
 
+Look for **Slopdive** with the orange diving blob in your applications menu. Setup leaves existing shortcuts alone. For a custom launcher, use [the project icon](assets/slopdive.png).
+
 Only `prepare` fetches Codex. Later launches use the same private build even if your system Codex changes. The optional `smoke` test runs offline and closes automatically. **Use `./slopdive run` for normal network access and a persistent profile.** Sign in normally inside the preview. If Skydive is unavailable for your account, stop there. The kit never needs your existing login files. Keep the extracted folder as your launcher.
 
 **Opening text mode starts a screen-sharing session immediately.** You can type while it connects. Your draft is only submitted when you send, but anything visible on the shared screen may be seen. The microphone stays off.
@@ -127,7 +129,7 @@ Only `prepare` fetches Codex. Later launches use the same private build even if 
 | Escape | Cancel a pending connection, or hide the composer if already connected. Sharing continues in a connected session. |
 | Stop | End the session and release desktop control |
 
-Quit the preview before running `./slopdive remove`. Removal moves its application copy to Trash. The private profile stays under `~/.slopdive-preview/profile`. Sign out before removing that profile if you no longer need it.
+Quit the preview before running `./slopdive remove`. Removal moves its application copy to Trash and removes the menu entry if it still matches this kit. The private profile stays under `~/.slopdive-preview/profile`. Sign out before removing that profile if you no longer need it.
 
 After you stop a session with a desktop action and a visible reply, you may see a one-time invitation to visit Slopdive on GitHub. **Dismiss** closes it. **Open GitHub** opens the repository, where you can choose whether to star it.
 

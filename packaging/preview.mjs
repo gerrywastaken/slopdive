@@ -31,6 +31,9 @@ async function prepare(staging) {
   assert.equal(process.execPath,join(resources,'node'));
   console.log('Checking the extracted desktop and applying both patches…');
   const baseHash=await treeHash(runtime);
+  // Electron reads this resource for the Linux window icon. Brand only
+  // the verified private copy, before sealing its final runtime tree.
+  fs.copyFileSync(join(bundle,'assets/slopdive.png'),join(resources,'icon-chatgpt.png'));
   fs.copyFileSync(join(dir,'skydive-entry.cjs'),join(resources,'skydive-entry.cjs'),fs.constants.COPYFILE_EXCL);
   const host=await patchStagedHost(join(resources,'app.asar'),{preflight:true,launcher:true,desktop:true});
   const view=await patchPreflightRenderer(join(resources,'webview.asar'),true,true);
